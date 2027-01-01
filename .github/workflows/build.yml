@@ -1,0 +1,29 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: package mod jar
+        run: |
+          ZIP_FILE=$(find . -maxdepth 1 -iname '*hd-pack*.zip' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            ZIP_FILE=$(find . -maxdepth 1 -iname '*.zip' | head -n 1)
+          fi
+          test -n "$ZIP_FILE" || { echo "No .zip file found in repository root!"; exit 1; }
+          if unzip -Z1 "$ZIP_FILE" | grep -x 'gradlew' >/dev/null; then
+            echo "This zip contains Gradle source code (gradlew), use the Gradle build.yml instead!"
+            exit 1
+          fi
+          mkdir -p out
+          cp "$ZIP_FILE" "out/RDR2-Horses-HD-Pack-1.21.1.jar"
+      - name: capture build artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: Artifacts
+          path: out/RDR2-Horses-HD-Pack-1.21.1.jar
